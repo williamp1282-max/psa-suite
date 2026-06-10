@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process Safety Analysis Suite</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --bg2: #ffffff; --bg3: #f0f2f5; --bg4: #e4e7ec;
+    --border: #e0e3ea; --border2: #c8cdd7;
+    --text: #1a1d23; --text2: #4b5563; --text3: #9ca3af;
+    --accent: #d4570a; --accent2: #b84a08; --accent-light: #fff4ee;
+    --red: #dc2626; --green: #16a34a; --blue: #2563eb;
+    --yellow: #ca8a04; --purple: #7c3aed; --teal: #0f766e;
+    --cyan: #0891b2;
+    --radius: 8px; --radius2: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 224px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .logo { padding: 18px 16px 12px; border-bottom: 1px solid var(--border); }
+  .logo-title { font-size: 13px; font-weight: 700; letter-spacing: 0.8px; color: var(--accent); text-transform: uppercase; }
+  .logo-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .nav { flex: 1; padding: 8px 0; overflow-y: auto; }
+  .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; cursor: pointer; color: var(--text2); transition: all 0.12s; font-size: 13px; border-right: 2px solid transparent; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); border-right-color: var(--accent); font-weight: 500; }
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .version { font-size: 10px; color: var(--text3); }
+
+  .page-header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .page-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .page-subtitle { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .header-actions { display: flex; gap: 8px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--bg2); color: var(--text); cursor: pointer; font-size: 13px; transition: all 0.12s; white-space: nowrap; font-family: inherit; }
+  .btn:hover { background: var(--bg3); border-color: var(--border2); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn-danger { background: transparent; border-color: #fca5a5; color: var(--red); }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  .content { flex: 1; padding: 20px 24px 32px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 18px 20px; margin-bottom: 16px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-subtitle { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* How-to instruction panels */
+  .howto { background: #fffbf5; border: 1px solid #fed7aa; border-radius: var(--radius2); padding: 14px 18px; margin-bottom: 16px; }
+  .howto-title { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .howto-steps { list-style: none; }
+  .howto-steps li { font-size: 12px; color: var(--text2); padding: 3px 0; display: flex; gap: 8px; line-height: 1.5; }
+  .howto-steps li::before { content: attr(data-n); background: var(--accent); color: white; border-radius: 50%; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  .howto-note { font-size: 11px; color: var(--text3); margin-top: 8px; padding-top: 8px; border-top: 1px solid #fed7aa; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--bg3); }
+  th { padding: 9px 12px; text-align: left; font-weight: 600; font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+
+  input, select, textarea { background: var(--bg2); border: 1px solid var(--border2); color: var(--text); padding: 7px 11px; border-radius: var(--radius); font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(212,87,10,0.12); }
+  textarea { resize: vertical; min-height: 60px; }
+  select option { background: white; }
+  label { font-size: 12px; color: var(--text2); margin-bottom: 4px; display: block; font-weight: 500; }
+  .form-group { margin-bottom: 12px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+  .badge-red { background: #fef2f2; color: var(--red); border: 1px solid #fecaca; }
+  .badge-orange { background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa; }
+  .badge-yellow { background: #fefce8; color: var(--yellow); border: 1px solid #fef08a; }
+  .badge-green { background: #f0fdf4; color: var(--green); border: 1px solid #bbf7d0; }
+  .badge-blue { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
+  .badge-purple { background: #f5f3ff; color: var(--purple); border: 1px solid #ddd6fe; }
+  .badge-teal { background: #f0fdfa; color: var(--teal); border: 1px solid #99f6e4; }
+
+  .matrix-wrap { overflow-x: auto; }
+  .risk-matrix { border-collapse: collapse; }
+  .risk-matrix th, .risk-matrix td { width: 70px; height: 48px; text-align: center; font-size: 11px; font-weight: 600; border: 1px solid var(--bg3); }
+  .risk-matrix th { background: var(--bg3); color: var(--text3); }
+  .rm-vl { background: #d1fae5; color: #065f46; cursor: pointer; }
+  .rm-l  { background: #fef9c3; color: #713f12; cursor: pointer; }
+  .rm-m  { background: #ffedd5; color: #7c2d12; cursor: pointer; }
+  .rm-h  { background: #fee2e2; color: #7f1d1d; cursor: pointer; }
+  .rm-cell:hover { filter: brightness(0.92); }
+
+  .bowtie-canvas { background: var(--bg3); border-radius: var(--radius2); padding: 16px; position: relative; min-height: 380px; }
+  .ft-canvas { background: var(--bg3); border-radius: var(--radius2); overflow: auto; min-height: 280px; }
+  .et-canvas { background: var(--bg3); border-radius: var(--radius2); overflow: auto; min-height: 280px; }
+
+  .lopa-row { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .lopa-result { background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius); padding: 14px; }
+
+  .prob-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 16px; margin-bottom: 12px; }
+  .prob-result-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius); padding: 16px; }
+  .result-num { font-size: 26px; font-weight: 700; color: var(--blue); font-family: 'Courier New', monospace; }
+  .result-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .tab { padding: 8px 16px; cursor: pointer; color: var(--text3); font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.12s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .stat-card { background: var(--bg3); border-radius: var(--radius); padding: 14px; text-align: center; border: 1px solid var(--border); }
+  .stat-num { font-size: 24px; font-weight: 700; }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  svg { font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg3); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  .alert { padding: 11px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 14px; }
+  .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+  .alert-warn { background: #fefce8; border: 1px solid #fef08a; color: #713f12; }
+  .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+  .alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; }
+
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; flex: 1; }
+
+  .info-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: 999px; font-size: 11px; color: var(--text2); }
+
+  .ft-top { fill: #fee2e2; stroke: var(--red); stroke-width: 2; }
+  .ft-gate { fill: #fff7ed; stroke: var(--accent); stroke-width: 1.5; }
+  .ft-basic { fill: #eff6ff; stroke: var(--blue); stroke-width: 1.5; }
+
+  .check-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .check-item:last-child { border-bottom: none; }
+  .check-icon { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; margin-top: 1px; }
+  .ci-pass { background: #d1fae5; color: var(--green); }
+  .ci-warn { background: #fef9c3; color: var(--yellow); }
+  .ci-fail { background: #fee2e2; color: var(--red); }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .form-row, .form-row-3, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-title">⚙ PSA Suite</div>
+    <div class="logo-sub">Process Safety Analysis v1.0</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Analysis Methods</div>
+    <div class="nav-item active" onclick="showPage('hazop', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h8M4 5h8M4 11h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      HAZOP Analysis
+    </div>
+    <div class="nav-item" onclick="showPage('faulttree', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2v4M5 10l3-4 3 4M3 14h4M9 14h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="14" r="1.5" fill="currentColor"/></svg>
+      Fault Tree
+    </div>
+    <div class="nav-item" onclick="showPage('bowtie', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><polygon points="1,8 6,3 6,13" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/><polygon points="15,8 10,3 10,13" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="currentColor" opacity=".6"/></svg>
+      Bowtie Diagram
+    </div>
+    <div class="nav-item" onclick="showPage('lopa', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 8h3l2-5 2 10 2-5 3 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      LOPA
+    </div>
+    <div class="nav-item" onclick="showPage('eventtree', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 8h4M6 8l4-4M6 8l4 4M10 4h4M10 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Event Tree
+    </div>
+    <div class="nav-section">Tools</div>
+    <div class="nav-item" onclick="showPage('probability', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Probability Calc
+    </div>
+    <div class="nav-item" onclick="showPage('risk-matrix', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" fill="rgba(220,38,38,0.25)" stroke="var(--red)" stroke-width="1.2"/></svg>
+      Risk Matrix
+    </div>
+    <div class="nav-item" onclick="showPage('dashboard', this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="11" width="6" height="4" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="7" width="6" height="8" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+      Dashboard
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="version">IEC 61511 · IEC 61025 · IEC 61882</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+<!-- ======== HAZOP ======== -->
+<div id="page-hazop" class="page active">
+  <div class="page-header">
+    <div><div class="page-title">HAZOP Analysis</div><div class="page-subtitle">Hazard and Operability Study — IEC 61882</div></div>
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="exportHazop()">↓ Export CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="addHazopRow()">+ Add Deviation</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">📋 How to Use HAZOP Analysis</div>
+      <ol class="howto-steps">
+        <li data-n="1">Enter the <strong>Study Node</strong> — the specific section of the P&ID or process being examined (e.g., "Reactor Feed Line").</li>
+        <li data-n="2">Click <strong>+ Add Deviation</strong> for each hazardous deviation you want to analyze.</li>
+        <li data-n="3">Select a <strong>Guide Word</strong> (NO, MORE, LESS, REVERSE, etc.) and a <strong>Parameter</strong> (Flow, Temperature, Pressure…) — together they define the deviation.</li>
+        <li data-n="4">Fill in <strong>Causes</strong> (why it could happen), <strong>Consequences</strong> (what harm results), and existing <strong>Safeguards</strong>.</li>
+        <li data-n="5">Rate <strong>Severity</strong> (1=negligible → 5=catastrophic) and <strong>Likelihood</strong> (1=rare → 5=almost certain). Risk is calculated automatically.</li>
+        <li data-n="6">Record recommended <strong>Actions</strong> in the final column. Use <em>Export CSV</em> to share with your team.</li>
+      </ol>
+      <div class="howto-note">💡 Tip: Work through each guide word systematically for every parameter in the node. Don't skip guide words — "REVERSE" and "OTHER THAN" often reveal unexpected hazards.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Study Parameters</div>
+      <div class="form-row">
+        <div class="form-group"><label>Study Node / System</label><input id="hz-node" value="Reactor Feed Pump Discharge"></div>
+        <div class="form-group"><label>P&ID Reference</label><input id="hz-pid" value="P&ID-100-A3"></div>
+        <div class="form-group"><label>Design Intent</label><input id="hz-intent" value="Transfer feed at 2 bar, 50°C"></div>
+        <div class="form-group"><label>Study Date</label><input id="hz-date" type="date" value="2024-06-01"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Guide Word Reference</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <span class="info-chip" style="color:var(--accent)">NO/NOT — None of intent</span>
+        <span class="info-chip" style="color:var(--blue)">MORE — Increase in quantity</span>
+        <span class="info-chip" style="color:var(--blue)">LESS — Decrease in quantity</span>
+        <span class="info-chip" style="color:var(--teal)">REVERSE — Opposite direction</span>
+        <span class="info-chip" style="color:var(--purple)">OTHER THAN — Different material</span>
+        <span class="info-chip" style="color:var(--yellow)">AS WELL AS — Additional intent</span>
+        <span class="info-chip" style="color:var(--green)">PART OF — Partial intent</span>
+        <span class="info-chip" style="color:var(--red)">EARLY / LATE — Timing issues</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">HAZOP Worksheet</div>
+        <div style="display:flex;gap:6px;">
+          <span id="hz-count" class="badge badge-blue">0 deviations</span>
+          <span id="hz-high-count" class="badge badge-red">0 high risk</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="hazop-table">
+          <thead><tr><th>#</th><th>Guide Word</th><th>Parameter</th><th>Deviation</th><th>Causes</th><th>Consequences</th><th>Safeguards</th><th>Severity</th><th>Likelihood</th><th>Risk</th><th>Actions</th><th></th></tr></thead>
+          <tbody id="hazop-body"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;"><button class="btn btn-primary" onclick="addHazopRow()">+ Add Deviation</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== FAULT TREE ======== -->
+<div id="page-faulttree" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Fault Tree Analysis</div><div class="page-subtitle">IEC 61025 — Top-Down Deductive Analysis</div></div>
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="calcFTA()">⚡ Calculate</button>
+      <button class="btn btn-primary btn-sm" onclick="addFTIntermediate()">+ Intermediate Event</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">🌲 How to Use Fault Tree Analysis</div>
+      <ol class="howto-steps">
+        <li data-n="1">Enter the <strong>Top Event</strong> and select whether its gate is OR (any branch causes it) or AND (all branches must occur).</li>
+        <li data-n="2">Click <strong>+ Add Intermediate Event</strong> for each sub-system or grouped failure mode (e.g., "Mechanical Failure", "Control System Failure"). Each intermediate event has its own name and gate type.</li>
+        <li data-n="3">Within each intermediate event, click <strong>+ Add Child Basic Event</strong> to add the root-cause failures with individual probabilities that feed into that intermediate.</li>
+        <li data-n="4">Use <strong>Basic Events (direct)</strong> for root-cause failures that feed directly into the top gate without an intermediate layer (e.g., "Operator error").</li>
+        <li data-n="5">Click <strong>⚡ Calculate Probability</strong>. Each intermediate event probability is computed first, then combined through the top gate.</li>
+      </ol>
+      <div class="howto-note">💡 The tree renders three levels: Top Event → Intermediate Events (yellow rectangles, each with its own gate) → Basic Events (blue circles). AND gates require all inputs; OR gates need only one. Mixed gates in a real tree are the norm.</div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card" style="overflow-y:auto;max-height:700px;">
+        <div class="card-title" style="margin-bottom:12px;">Tree Structure</div>
+        <div class="form-group"><label>Top Event (Undesired Event)</label><input id="ft-top" value="Loss of Containment - Reactor" oninput="renderFTDiagram()"></div>
+        <div class="form-group"><label>Top Gate</label>
+          <select id="ft-top-gate" onchange="renderFTDiagram()" style="width:100%">
+            <option value="OR">OR Gate — any branch is sufficient</option>
+            <option value="AND">AND Gate — all branches required</option>
+          </select>
+        </div>
+        <hr class="divider">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="font-weight:600;font-size:13px;color:var(--yellow);">▶ Intermediate Events</div>
+          <button class="btn btn-sm" onclick="addFTIntermediate()">+ Add Intermediate</button>
+        </div>
+        <div id="ft-intermediates-list"></div>
+        <hr class="divider">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="font-weight:600;font-size:13px;color:var(--blue);">● Basic Events (direct to top)</div>
+          <button class="btn btn-sm" onclick="addFTBasic(-1)">+ Add Basic Event</button>
+        </div>
+        <div id="ft-basics-list"></div>
+        <button class="btn btn-primary" style="margin-top:14px;width:100%;" onclick="calcFTA()">⚡ Calculate Probability</button>
+      </div>
+      <div class="card" style="padding:10px;">
+        <div class="card-title" style="margin-bottom:8px;padding:0 4px;">Fault Tree Diagram</div>
+        <div class="ft-canvas" id="ft-canvas" style="overflow:auto;">
+          <svg id="ft-svg" width="100%" style="min-height:320px;display:block;"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Calculation Results</div>
+      <div id="ft-results"><div class="alert alert-info">Build your tree above and click Calculate to see results.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Node &amp; Gate Reference</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect x="4" y="9" width="30" height="20" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/><text x="19" y="23" text-anchor="middle" font-size="8" fill="#7f1d1d" font-weight="700">TOP</text></svg>
+          <div><div style="font-weight:600;font-size:12px;">Top Event</div><div style="font-size:11px;color:var(--text3)">Undesired outcome being analyzed</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="38" height="38" viewBox="0 0 38 38"><rect x="4" y="9" width="30" height="20" rx="4" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/><text x="19" y="23" text-anchor="middle" font-size="8" fill="#713f12" font-weight="700">IE</text></svg>
+          <div><div style="font-weight:600;font-size:12px;">Intermediate Event</div><div style="font-size:11px;color:var(--text3)">Sub-system failure with its own gate</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="13" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="19" y="23" text-anchor="middle" font-size="9" fill="#1e40af" font-weight="600">BE</text></svg>
+          <div><div style="font-weight:600;font-size:12px;">Basic Event</div><div style="font-size:11px;color:var(--text3)">Root-cause initiating failure</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="38" height="38" viewBox="0 0 38 38"><ellipse cx="19" cy="25" rx="11" ry="8" fill="#fff7ed" stroke="#d4570a" stroke-width="1.5"/><path d="M8 25 Q19 9 30 25" fill="none" stroke="#d4570a" stroke-width="1.5"/><text x="19" y="28" text-anchor="middle" font-size="7" fill="#7c2d12">AND</text></svg>
+          <div><div style="font-weight:600;font-size:12px;">AND Gate</div><div style="font-size:11px;color:var(--text3)">All inputs must fail simultaneously</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="38" height="38" viewBox="0 0 38 38"><path d="M8 15 Q19 15 30 15 Q19 31 8 15Z" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="19" y="25" text-anchor="middle" font-size="8" fill="#1e40af">OR</text></svg>
+          <div><div style="font-weight:600;font-size:12px;">OR Gate</div><div style="font-size:11px;color:var(--text3)">Any single input is sufficient</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== BOWTIE ======== -->
+<div id="page-bowtie" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Bowtie Diagram</div><div class="page-subtitle">Risk Visualization — Threats, Barriers, and Consequences</div></div>
+    <div class="header-actions"><button class="btn btn-primary btn-sm" onclick="renderBowtie()">↻ Render Diagram</button></div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">🎀 How to Use the Bowtie Diagram</div>
+      <ol class="howto-steps">
+        <li data-n="1">Enter the <strong>Top Event</strong> — the central hazardous event (e.g., "Flammable gas release"). This sits at the center of the bowtie.</li>
+        <li data-n="2">On the <strong>left side</strong>, list the <strong>Threats</strong> — all causes or initiating events that could lead to the top event (e.g., "Pipe corrosion", "Overpressure").</li>
+        <li data-n="3">For each threat, enter the <strong>Prevention Barrier</strong> — safeguards that stop the threat from reaching the top event (e.g., "Corrosion monitoring", "PSV + HIPPS").</li>
+        <li data-n="4">On the <strong>right side</strong>, list the <strong>Consequences</strong> — outcomes if the top event occurs (e.g., "Flash fire", "Toxic cloud").</li>
+        <li data-n="5">For each consequence, enter the <strong>Mitigation Barrier</strong> — controls that reduce the severity after the top event (e.g., "Fire suppression", "Gas detection + ESD").</li>
+        <li data-n="6">Click <strong>↻ Render Diagram</strong> to generate the bowtie. Add more threats or consequences with the + buttons below each section.</li>
+      </ol>
+      <div class="howto-note">💡 Tip: Barriers on the left are PREVENTION (stop it happening). Barriers on the right are MITIGATION (reduce impact once it has happened). Effective risk management needs both sides.</div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="form-group"><label>Top Event / Hazard</label><input id="bt-top" value="Flammable Gas Release" oninput="renderBowtie()"></div>
+        <hr class="divider">
+        <div class="card-title" style="margin-bottom:10px;">Threats &amp; Prevention Barriers</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;"><span style="font-size:11px;color:var(--text3);font-weight:600;">THREAT</span><span style="font-size:11px;color:var(--green);font-weight:600;">PREVENTION BARRIER</span></div>
+        <div id="bt-threats-list">
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-threat" value="Pipe corrosion failure"><input class="bt-tbarrier" value="Corrosion monitoring"></div>
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-threat" value="Overpressure event"><input class="bt-tbarrier" value="PSV + HIPPS"></div>
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-threat" value="Gasket failure"><input class="bt-tbarrier" value="Inspection program"></div>
+        </div>
+        <button class="btn btn-sm" onclick="addBowtieRow('threat')">+ Add Threat</button>
+        <hr class="divider">
+        <div class="card-title" style="margin-bottom:10px;">Consequences &amp; Mitigation Barriers</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;"><span style="font-size:11px;color:var(--text3);font-weight:600;">CONSEQUENCE</span><span style="font-size:11px;color:var(--teal);font-weight:600;">MITIGATION BARRIER</span></div>
+        <div id="bt-cons-list">
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-con" value="Flash fire / explosion"><input class="bt-cbarrier" value="Fire suppression system"></div>
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-con" value="Toxic vapor cloud"><input class="bt-cbarrier" value="Gas detection + ESD"></div>
+          <div class="form-row" style="margin-bottom:8px;"><input class="bt-con" value="Environmental release"><input class="bt-cbarrier" value="Bund / containment"></div>
+        </div>
+        <button class="btn btn-sm" onclick="addBowtieRow('con')">+ Add Consequence</button>
+        <button class="btn btn-primary" style="margin-top:14px;width:100%;" onclick="renderBowtie()">↻ Render Diagram</button>
+      </div>
+      <div class="card" style="padding:10px;">
+        <div class="bowtie-canvas" id="bt-canvas">
+          <svg id="bt-svg" width="100%" viewBox="0 0 700 420" style="overflow:visible;"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== LOPA ======== -->
+<div id="page-lopa" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Layer of Protection Analysis</div><div class="page-subtitle">LOPA — IEC 61511 / CCPS Methodology</div></div>
+    <div class="header-actions"><button class="btn btn-primary btn-sm" onclick="calcLOPA()">⚡ Calculate</button></div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">🛡️ How to Use LOPA</div>
+      <ol class="howto-steps">
+        <li data-n="1">Define the <strong>Initiating Event</strong> — the cause that starts the accident scenario (e.g., "Pressure control valve fails open"). Enter its <strong>frequency per year</strong> from historical data or generic databases (OREDA, CCPS).</li>
+        <li data-n="2">Select the <strong>Consequence Severity</strong> — this sets the <em>maximum tolerable risk frequency</em>. A single fatality scenario typically requires ≤ 10⁻⁴/yr.</li>
+        <li data-n="3">Click <strong>+ Add IPL</strong> for each Independent Protection Layer. Select its type to auto-fill the standard PFD, or enter a custom value.</li>
+        <li data-n="4">Each IPL must be <strong>independent</strong> (different system from the initiating event cause), <strong>auditable</strong>, and have a <strong>defined PFD</strong>.</li>
+        <li data-n="5">Click <strong>⚡ Calculate</strong>. The tool multiplies all PFDs together to get combined risk reduction, then compares mitigated frequency to the tolerable target.</li>
+        <li data-n="6">If the gap is too large, the tool tells you what <strong>SIL level</strong> of additional protection is needed.</li>
+      </ol>
+      <div class="howto-note">💡 Key rule: The BPCS (basic DCS control loop) is generally NOT credited as an IPL if it is also the initiating cause. Alarms are only an IPL if the operator has ≥ 10 minutes to respond.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Scenario Definition</div>
+      <div class="form-row-3">
+        <div class="form-group"><label>Initiating Event Description</label><input id="lopa-ie" value="High pressure — pressure control valve failure"></div>
+        <div class="form-group"><label>Initiating Event Frequency (yr⁻¹)</label><input id="lopa-ief" type="number" value="0.1" step="0.001" min="0"></div>
+        <div class="form-group"><label>Consequence Severity / Tolerable Risk Target</label>
+          <select id="lopa-sev">
+            <option value="1e-2">Tolerable — minor injury (≤ 10⁻² /yr)</option>
+            <option value="1e-3" selected>Significant — major injury (≤ 10⁻³ /yr)</option>
+            <option value="1e-4">Serious — single fatality (≤ 10⁻⁴ /yr)</option>
+            <option value="1e-5">Critical — multiple fatalities (≤ 10⁻⁵ /yr)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="max-width:300px;"><label>Conditional Modifier (demand mode)</label>
+        <select id="lopa-cm">
+          <option value="1">1 — Full demand</option>
+          <option value="0.1">0.1 — Typical conditional modifier</option>
+          <option value="0.01">0.01 — Low conditional modifier</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Independent Protection Layers (IPLs)</div><button class="btn btn-primary btn-sm" onclick="addIPL()">+ Add IPL</button></div>
+      <div id="ipl-list"></div>
+      <div id="ipl-empty" class="alert alert-info">No IPLs added yet. Click "+ Add IPL" to begin adding layers of protection.</div>
+    </div>
+
+    <div class="lopa-result" id="lopa-result" style="display:none;">
+      <div class="card-title" style="margin-bottom:12px;">LOPA Results</div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="stat-card"><div class="stat-num" id="lr-ief" style="color:var(--yellow)">—</div><div class="stat-label">Initiating Freq (yr⁻¹)</div></div>
+        <div class="stat-card"><div class="stat-num" id="lr-pfd" style="color:var(--blue)">—</div><div class="stat-label">Combined PFD of IPLs</div></div>
+        <div class="stat-card"><div class="stat-num" id="lr-mf" style="color:var(--green)">—</div><div class="stat-label">Mitigated Freq (yr⁻¹)</div></div>
+      </div>
+      <div id="lr-verdict"></div>
+      <div style="margin-top:10px;" id="lr-sil-req"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="calcLOPA()">⚡ Calculate Mitigated Frequency</button>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title" style="margin-bottom:10px;">Typical PFD Reference Values</div>
+      <table>
+        <thead><tr><th>Layer Type</th><th>Description</th><th>Typical PFD</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Basic Process Control</td><td>BPCS — DCS control loop</td><td><span class="badge badge-yellow">0.1</span></td><td>Not credited as IPL if also initiating cause</td></tr>
+          <tr><td>Alarm + Operator Response</td><td>Alarm → manual response</td><td><span class="badge badge-yellow">0.1</span></td><td>Requires ≥10 min response time</td></tr>
+          <tr><td>SIS (SIL 1)</td><td>Safety Instrumented System</td><td><span class="badge badge-green">0.01 – 0.1</span></td><td>PFD 10⁻² to 10⁻¹</td></tr>
+          <tr><td>SIS (SIL 2)</td><td>Safety Instrumented System</td><td><span class="badge badge-green">0.001 – 0.01</span></td><td>PFD 10⁻³ to 10⁻²</td></tr>
+          <tr><td>SIS (SIL 3)</td><td>Safety Instrumented System</td><td><span class="badge badge-green">0.0001 – 0.001</span></td><td>PFD 10⁻⁴ to 10⁻³</td></tr>
+          <tr><td>Relief Device (PSV)</td><td>Pressure safety valve</td><td><span class="badge badge-blue">0.01</span></td><td>Correctly sized and maintained</td></tr>
+          <tr><td>Rupture Disk</td><td>Mechanical relief device</td><td><span class="badge badge-blue">0.01</span></td><td>Paired with PSV: additional credit</td></tr>
+          <tr><td>Dike / Bund</td><td>Passive containment</td><td><span class="badge badge-teal">0.01</span></td><td>Passive only — no operator action</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======== EVENT TREE ======== -->
+<div id="page-eventtree" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Event Tree Analysis</div><div class="page-subtitle">IEC 62502 — Forward Inductive Analysis</div></div>
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="renderETA()">↻ Render</button>
+      <button class="btn btn-primary btn-sm" onclick="calcETA()">⚡ Calculate</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">🌿 How to Use Event Tree Analysis</div>
+      <ol class="howto-steps">
+        <li data-n="1">Enter the <strong>Initiating Event</strong> — the event that starts the accident sequence (e.g., "Loss of cooling water supply"). Enter its <strong>frequency per year</strong>.</li>
+        <li data-n="2">Click <strong>+ Add Safety Function</strong> for each barrier that can interrupt the progression of the accident (e.g., high-high alarm, automatic deluge, operator response).</li>
+        <li data-n="3">For each safety function, enter its <strong>success probability</strong> (0–1). For example, a SIL 1 SIS has success probability ≈ 0.99.</li>
+        <li data-n="4">Safety functions are applied in sequence — the order matters. Put the first line of defense first, escalating toward passive systems last.</li>
+        <li data-n="5">Click <strong>⚡ Calculate</strong> to generate all outcome branches. Each row is a combination of successes and failures of the safety functions, with its resulting frequency.</li>
+      </ol>
+      <div class="howto-note">💡 The tree generates 2ⁿ outcome branches for n safety functions. All branch frequencies should sum to the initiating event frequency. The "Major Accident" branch (all barriers fail) is the most critical to drive down.</div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="form-group"><label>Initiating Event</label><input id="et-ie" value="Loss of cooling water supply"></div>
+        <div class="form-row">
+          <div class="form-group"><label>IE Frequency (yr⁻¹)</label><input id="et-ief" type="number" value="0.5" step="0.01"></div>
+          <div class="form-group"><label>IE Conditional Probability</label><input id="et-iep" type="number" value="1" step="0.01"></div>
+        </div>
+        <hr class="divider">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px;">Safety Functions / Barriers</div>
+        <div id="et-barriers"></div>
+        <button class="btn btn-sm" style="margin-top:8px;" onclick="addETBarrier()">+ Add Safety Function</button>
+        <button class="btn btn-primary" style="margin-top:10px;width:100%;" onclick="calcETA()">⚡ Calculate</button>
+      </div>
+      <div class="card" style="padding:10px;">
+        <div class="et-canvas" id="et-canvas">
+          <svg id="et-svg" width="100%" style="min-height:280px;"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="et-results">
+      <div class="card-title" style="margin-bottom:10px;">Event Tree Results</div>
+      <div class="alert alert-info">Add safety functions and click Calculate to see outcome branches.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== PROBABILITY CALCULATOR ======== -->
+<div id="page-probability" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Probability Calculator</div><div class="page-subtitle">Risk & Reliability Engineering Calculations</div></div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">🧮 How to Use the Probability Calculator</div>
+      <ol class="howto-steps">
+        <li data-n="1"><strong>Basic Probability</strong> — Calculate system failure probability for Series (AND — all components fail), Parallel (OR — any component fails), K-out-of-N voting systems, or Bayes' theorem for conditional probability updates.</li>
+        <li data-n="2"><strong>Reliability</strong> — Convert between MTBF and failure rate λ, calculate reliability R(t) or unreliability F(t) over a mission time, or estimate PFD for a SIS using proof test interval.</li>
+        <li data-n="3"><strong>SIL Verification</strong> — Enter sensor/logic/actuator failure rates, proof test interval, diagnostic coverage, and β factor. The tool calculates PFD_avg and determines the achieved SIL per IEC 61511.</li>
+        <li data-n="4"><strong>Risk Frequency</strong> — Calculate Individual Risk per Year (IRPA) from event frequency, probability of harm, fatality probability, and occupancy. Results are evaluated against ALARP criteria (10⁻⁶ and 10⁻⁴ /yr thresholds).</li>
+      </ol>
+      <div class="howto-note">💡 For SIL Verification: λ is the dangerous undetected failure rate in failures/hour. Typical values range from 10⁻⁷ to 10⁻⁵ /hr. Get these from manufacturer SIL certificates or FMEDA data.</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchProbTab(0,this)">Basic Probability</div>
+      <div class="tab" onclick="switchProbTab(1,this)">Reliability</div>
+      <div class="tab" onclick="switchProbTab(2,this)">SIL Verification</div>
+      <div class="tab" onclick="switchProbTab(3,this)">Risk Frequency</div>
+    </div>
+
+    <div id="ptab-0" class="prob-section">
+      <div class="grid-2">
+        <div>
+          <div class="form-group"><label>Calculation Type</label>
+            <select id="prob-type" onchange="calcProb()">
+              <option value="series">Series System (AND — all must fail)</option>
+              <option value="parallel">Parallel System (OR — any failure sufficient)</option>
+              <option value="koon">K-out-of-N Voting System</option>
+              <option value="bayes">Bayes' Theorem (conditional probability)</option>
+            </select>
+          </div>
+          <div id="prob-inputs-basic">
+            <div class="form-group"><label>Failure Probabilities (comma-separated, e.g. 0.01, 0.05, 0.02)</label>
+              <input id="prob-vals" value="0.01, 0.05, 0.02" oninput="calcProb()">
+            </div>
+            <div id="koon-k-group" style="display:none">
+              <div class="form-group"><label>K — minimum number that must fail</label><input id="koon-k" type="number" value="2" min="1" oninput="calcProb()"></div>
+            </div>
+          </div>
+          <div id="bayes-inputs" style="display:none">
+            <div class="form-group"><label>P(A) — Prior probability of event A</label><input id="bayes-pa" type="number" value="0.01" step="0.001" min="0" max="1" oninput="calcProb()"></div>
+            <div class="form-group"><label>P(B|A) — Probability of evidence B given A</label><input id="bayes-pba" type="number" value="0.95" step="0.001" min="0" max="1" oninput="calcProb()"></div>
+            <div class="form-group"><label>P(B|¬A) — Probability of B given not-A</label><input id="bayes-pbna" type="number" value="0.1" step="0.001" min="0" max="1" oninput="calcProb()"></div>
+          </div>
+        </div>
+        <div class="prob-result-box">
+          <div id="prob-result-val" class="result-num">—</div>
+          <div id="prob-result-label" class="result-label">Result</div>
+          <hr class="divider">
+          <div id="prob-result-detail" style="font-size:12px;color:var(--text2);line-height:1.8;font-family:monospace;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ptab-1" class="prob-section" style="display:none">
+      <div class="grid-2">
+        <div>
+          <div class="form-group"><label>Calculation Type</label>
+            <select id="rel-type" onchange="calcRel()">
+              <option value="mtbf2fr">MTBF → Failure Rate λ</option>
+              <option value="fr2mtbf">Failure Rate λ → MTBF</option>
+              <option value="reliability">Reliability R(t) = e^(−λt)</option>
+              <option value="unreliability">Unreliability F(t) = 1 − e^(−λt)</option>
+              <option value="pfd-sis">PFD_avg — SIS proof test interval</option>
+            </select>
+          </div>
+          <div class="form-group"><label>MTBF (hours)</label><input id="rel-mtbf" type="number" value="10000" min="0" oninput="calcRel()"></div>
+          <div class="form-group"><label>Mission Time / Proof Test Interval (hours)</label><input id="rel-t" type="number" value="8760" min="0" oninput="calcRel()"></div>
+        </div>
+        <div class="prob-result-box">
+          <div id="rel-result-val" class="result-num">—</div>
+          <div id="rel-result-label" class="result-label">Result</div>
+          <hr class="divider">
+          <div id="rel-result-detail" style="font-size:12px;color:var(--text2);line-height:1.8;font-family:monospace;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ptab-2" class="prob-section" style="display:none">
+      <div class="grid-2">
+        <div>
+          <div class="form-group"><label>Voting Architecture</label>
+            <select id="sil-arch" onchange="calcSIL()">
+              <option value="1oo1">1oo1 — Single channel</option>
+              <option value="1oo2">1oo2 — One-out-of-two (parallel)</option>
+              <option value="2oo2">2oo2 — Two-out-of-two (series)</option>
+              <option value="2oo3">2oo3 — Two-out-of-three (voted)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Dangerous Failure Rate λ_D (failures/hour)</label><input id="sil-lambda" type="number" value="0.0000001" step="0.0000001" min="0" oninput="calcSIL()"></div>
+          <div class="form-group"><label>Proof Test Interval T₁ (hours)</label><input id="sil-t1" type="number" value="8760" min="0" oninput="calcSIL()"></div>
+          <div class="form-group"><label>Diagnostic Coverage (DC, 0–1)</label><input id="sil-dc" type="number" value="0.9" step="0.01" min="0" max="1" oninput="calcSIL()"></div>
+          <div class="form-group"><label>Common Cause Failure β (0–1)</label><input id="sil-beta" type="number" value="0.05" step="0.01" min="0" max="1" oninput="calcSIL()"></div>
+        </div>
+        <div class="prob-result-box">
+          <div id="sil-result-val" class="result-num">—</div>
+          <div id="sil-result-label" class="result-label">PFD_avg</div>
+          <div id="sil-result-sil" style="font-size:20px;font-weight:700;margin:8px 0;"></div>
+          <div id="sil-result-detail" style="font-size:12px;color:var(--text2);line-height:1.8;font-family:monospace;"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <table>
+          <thead><tr><th>SIL Level</th><th>PFD Range (Demand Mode)</th><th>Risk Reduction Factor</th><th>PFH Range (Continuous Mode)</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-green">SIL 1</span></td><td>≥ 10⁻² to &lt; 10⁻¹</td><td>10 to 100</td><td>≥ 10⁻⁶ to &lt; 10⁻⁵ /hr</td></tr>
+            <tr><td><span class="badge badge-blue">SIL 2</span></td><td>≥ 10⁻³ to &lt; 10⁻²</td><td>100 to 1,000</td><td>≥ 10⁻⁷ to &lt; 10⁻⁶ /hr</td></tr>
+            <tr><td><span class="badge badge-orange">SIL 3</span></td><td>≥ 10⁻⁴ to &lt; 10⁻³</td><td>1,000 to 10,000</td><td>≥ 10⁻⁸ to &lt; 10⁻⁷ /hr</td></tr>
+            <tr><td><span class="badge badge-red">SIL 4</span></td><td>≥ 10⁻⁵ to &lt; 10⁻⁴</td><td>10,000 to 100,000</td><td>≥ 10⁻⁹ to &lt; 10⁻⁸ /hr</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="ptab-3" class="prob-section" style="display:none">
+      <div class="grid-2">
+        <div>
+          <div class="form-group"><label>Calculation Method</label>
+            <select id="rf-type" onchange="calcRF()">
+              <option value="annual">Individual Risk per Year (IRPA)</option>
+              <option value="risk-matrix">Risk Number (Severity × Likelihood)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Event Frequency (events per year)</label><input id="rf-freq" type="number" value="0.1" step="0.001" oninput="calcRF()"></div>
+          <div class="form-group"><label>Probability of Harm Given Exposure</label><input id="rf-pharm" type="number" value="0.1" step="0.001" oninput="calcRF()"></div>
+          <div class="form-group"><label>Probability of Fatal Outcome</label><input id="rf-pfatal" type="number" value="0.01" step="0.001" oninput="calcRF()"></div>
+          <div class="form-group"><label>Fraction of Time at Risk (occupancy, 0–1)</label><input id="rf-occ" type="number" value="0.25" step="0.01" oninput="calcRF()"></div>
+        </div>
+        <div class="prob-result-box">
+          <div id="rf-result-val" class="result-num">—</div>
+          <div id="rf-result-label" class="result-label">Individual Risk per Year (IRPA)</div>
+          <hr class="divider">
+          <div id="rf-result-detail" style="font-size:12px;color:var(--text2);line-height:1.8;font-family:monospace;"></div>
+          <div id="rf-verdict" style="margin-top:10px;font-size:13px;font-weight:600;"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <table>
+          <thead><tr><th>IRPA Range</th><th>Acceptability Region</th><th>Required Action</th></tr></thead>
+          <tbody>
+            <tr><td>&lt; 10⁻⁶ per year</td><td><span class="badge badge-green">Broadly Acceptable</span></td><td>No further action required</td></tr>
+            <tr><td>10⁻⁶ to 10⁻⁴ per year</td><td><span class="badge badge-yellow">ALARP Region</span></td><td>Reduce if reasonably practicable</td></tr>
+            <tr><td>&gt; 10⁻⁴ per year</td><td><span class="badge badge-red">Broadly Unacceptable</span></td><td>Mandatory risk reduction — do not proceed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== RISK MATRIX ======== -->
+<div id="page-risk-matrix" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Risk Matrix</div><div class="page-subtitle">5×5 Qualitative Risk Ranking Tool</div></div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">📊 How to Use the Risk Matrix</div>
+      <ol class="howto-steps">
+        <li data-n="1">Enter the <strong>Scenario / Hazard Description</strong> — a brief but clear statement of the risk scenario being assessed.</li>
+        <li data-n="2">Select the <strong>Severity</strong> — the worst credible outcome if the hazard is realised (1=minor, 5=catastrophic). Be conservative — rate for the realistic worst case, not the average outcome.</li>
+        <li data-n="3">Select the <strong>Likelihood</strong> — how often the scenario might occur (1=rare &lt;once in 10 yrs, 5=almost certain &gt;once/yr). Account for existing controls already in place.</li>
+        <li data-n="4">The <strong>Risk Score</strong> and risk level are calculated automatically. The matrix highlights the selected cell.</li>
+        <li data-n="5">Click <strong>+ Add to Risk Register</strong> to log the scenario. Build up a register of all hazards across the study. You can click any cell in the matrix directly to select that combination.</li>
+      </ol>
+      <div class="howto-note">💡 The risk matrix gives a qualitative ranking only. For high or very high risks, proceed to LOPA or quantitative FTA to determine if the risk is tolerable and what protection level is required.</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Risk Assessment</div>
+        <div class="form-group"><label>Scenario / Hazard Description</label><input id="rm-desc" value="High pressure excursion — relief valve failure"></div>
+        <div class="form-group"><label>Severity</label>
+          <select id="rm-sev" onchange="updateRiskMatrix()">
+            <option value="1">1 — Negligible (minor, first aid only)</option>
+            <option value="2">2 — Minor (lost time injury)</option>
+            <option value="3">3 — Moderate (serious injury / significant environmental impact)</option>
+            <option value="4" selected>4 — Major (single fatality / major environmental)</option>
+            <option value="5">5 — Catastrophic (multiple fatalities)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Likelihood</label>
+          <select id="rm-like" onchange="updateRiskMatrix()">
+            <option value="1">1 — Rare (less than once in 10 years)</option>
+            <option value="2">2 — Unlikely (once in 5–10 years)</option>
+            <option value="3" selected>3 — Possible (once in 1–5 years)</option>
+            <option value="4">4 — Likely (once per year)</option>
+            <option value="5">5 — Almost Certain (more than once per year)</option>
+          </select>
+        </div>
+        <div id="rm-result" class="lopa-result" style="margin-top:10px;">
+          <div style="font-size:28px;font-weight:700;" id="rm-score">—</div>
+          <div style="font-size:11px;color:var(--text2);">Risk Score = Severity × Likelihood</div>
+          <div id="rm-verdict" style="margin-top:8px;"></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;width:100%;" onclick="addToRiskRegister()">+ Add to Risk Register</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">5×5 Risk Matrix</div>
+        <div class="matrix-wrap">
+          <table class="risk-matrix"><thead><tr><th>S\L →</th><th>1 Rare</th><th>2 Unlikely</th><th>3 Possible</th><th>4 Likely</th><th>5 Certain</th></tr></thead>
+          <tbody id="rm-body"></tbody></table>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-green">■ Very Low 1–3</span>
+          <span class="badge badge-yellow">■ Low 4–6</span>
+          <span class="badge badge-orange">■ Medium 8–12</span>
+          <span class="badge badge-red">■ High 15–25</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Risk Register</div><button class="btn btn-danger btn-sm" onclick="clearRiskRegister()">Clear All</button></div>
+      <div class="table-wrap">
+        <table id="rr-table">
+          <thead><tr><th>#</th><th>Scenario</th><th>Severity</th><th>Likelihood</th><th>Score</th><th>Risk Level</th><th></th></tr></thead>
+          <tbody id="rr-body"><tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px;">No risks recorded yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== DASHBOARD ======== -->
+<div id="page-dashboard" class="page">
+  <div class="page-header">
+    <div><div class="page-title">Project Dashboard</div><div class="page-subtitle">Study summary and risk overview</div></div>
+    <div class="header-actions"><button class="btn btn-sm" onclick="refreshDashboard()">↻ Refresh</button></div>
+  </div>
+  <div class="content">
+
+    <div class="howto">
+      <div class="howto-title">📐 About this Suite — Process Safety Analysis Methods</div>
+      <ol class="howto-steps">
+        <li data-n="1"><strong>HAZOP</strong> (IEC 61882) — Identifies hazards through systematic guide-word deviations. Recommended as the first step for all new or modified process designs.</li>
+        <li data-n="2"><strong>Fault Tree Analysis</strong> (IEC 61025) — Top-down deductive method. Start with the undesired event and work backward to root causes. Best for understanding and quantifying existing hazards.</li>
+        <li data-n="3"><strong>Bowtie</strong> — Combines the left-side causes (fault tree) with the right-side consequences (event tree) into one visual. Ideal for communicating risk and barrier effectiveness to management.</li>
+        <li data-n="4"><strong>LOPA</strong> (IEC 61511) — Semi-quantitative tool for determining whether existing IPLs provide sufficient risk reduction. Primary method for establishing SIL requirements for Safety Instrumented Systems.</li>
+        <li data-n="5"><strong>Event Tree Analysis</strong> (IEC 62502) — Forward inductive method. Given an initiating event, what are the possible outcomes and their frequencies? Complements Fault Tree by modeling consequence severity.</li>
+        <li data-n="6"><strong>Probability Calculator</strong> — Underpins all quantitative methods. Use for quick reliability checks, SIL verification, and individual risk calculations against ALARP criteria.</li>
+      </ol>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="stat-card"><div class="stat-num" id="dash-hazop" style="color:var(--accent)">0</div><div class="stat-label">HAZOP Deviations</div></div>
+      <div class="stat-card"><div class="stat-num" id="dash-ipl" style="color:var(--teal)">0</div><div class="stat-label">IPLs Assessed</div></div>
+      <div class="stat-card"><div class="stat-num" id="dash-risk" style="color:var(--red)">0</div><div class="stat-label">Risk Register Items</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Analysis Completion Status</div>
+        <div id="dash-checklist"></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Risk Register Distribution</div>
+        <canvas id="dash-chart" height="180"></canvas>
+        <div id="dash-no-risks" style="text-align:center;color:var(--text3);padding:40px 0;font-size:13px;display:none;">No risks in register yet — add risks via the Risk Matrix tool.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Standards Reference</div>
+      <table>
+        <thead><tr><th>Method</th><th>Standard</th><th>Type</th><th>Typical Application</th></tr></thead>
+        <tbody>
+          <tr><td><strong>HAZOP</strong></td><td>IEC 61882</td><td><span class="badge badge-blue">Qualitative</span></td><td>Process deviation identification, PFD review</td></tr>
+          <tr><td><strong>Fault Tree Analysis</strong></td><td>IEC 61025</td><td><span class="badge badge-purple">Quantitative</span></td><td>Top-event failure probability, MCS identification</td></tr>
+          <tr><td><strong>Bowtie</strong></td><td>CCPS / IEC 61511</td><td><span class="badge badge-teal">Semi-quantitative</span></td><td>Barrier visualization, management communication</td></tr>
+          <tr><td><strong>LOPA</strong></td><td>IEC 61511 / CCPS</td><td><span class="badge badge-purple">Quantitative</span></td><td>IPL sufficiency check, SIL target determination</td></tr>
+          <tr><td><strong>Event Tree Analysis</strong></td><td>IEC 62502</td><td><span class="badge badge-purple">Quantitative</span></td><td>Consequence frequency, QRA input</td></tr>
+          <tr><td><strong>SIL Verification</strong></td><td>IEC 61511 Part 2</td><td><span class="badge badge-purple">Quantitative</span></td><td>SIS PFD_avg verification against SIL target</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+// =========================================================
+// STATE
+// =========================================================
+let hazopRows = [];
+// ftEvents removed — now using ftIntermediates + ftDirectBasics (see FTA section)
+let iplList = [];
+let etBarriers = [];
+let riskRegister = [];
+let iplCount = 0;
+let etBarrierCount = 0;
+
+// =========================================================
+// NAVIGATION
+// =========================================================
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if(el) el.classList.add('active');
+  if(id === 'risk-matrix') buildRiskMatrix();
+  if(id === 'bowtie') setTimeout(renderBowtie, 60);
+  if(id === 'eventtree') { initETBarriers(); setTimeout(renderETA, 60); }
+  if(id === 'dashboard') refreshDashboard();
+  if(id === 'probability') { calcProb(); calcRel(); calcSIL(); calcRF(); }
+}
+
+// =========================================================
+// HAZOP
+// =========================================================
+const guideWords = ['NO/NOT','MORE','LESS','REVERSE','OTHER THAN','AS WELL AS','PART OF','EARLY','LATE'];
+const parameters = ['Flow','Temperature','Pressure','Level','Composition','Speed','Viscosity','Phase','Time'];
+const riskCalc = (s,l) => {
+  const v = s*l;
+  if(v<=3) return {badge:'badge-green',label:'Very Low'};
+  if(v<=6) return {badge:'badge-yellow',label:'Low'};
+  if(v<=12) return {badge:'badge-orange',label:'Medium'};
+  return {badge:'badge-red',label:'High'};
+};
+
+function addHazopRow() {
+  const id = Date.now();
+  hazopRows.push({id,gw:'NO/NOT',param:'Flow',dev:'',causes:'',cons:'',safeguards:'',sev:3,like:2,actions:''});
+  renderHazopTable();
+}
+
+function renderHazopTable() {
+  const tbody = document.getElementById('hazop-body');
+  tbody.innerHTML = '';
+  hazopRows.forEach((r,i) => {
+    const risk = riskCalc(r.sev, r.like);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:600;color:var(--text3)">${i+1}</td>
+      <td><select style="width:100px" onchange="updateHazop(${r.id},'gw',this.value)">${guideWords.map(g=>`<option ${r.gw===g?'selected':''}>${g}</option>`).join('')}</select></td>
+      <td><select style="width:110px" onchange="updateHazop(${r.id},'param',this.value)">${parameters.map(p=>`<option ${r.param===p?'selected':''}>${p}</option>`).join('')}</select></td>
+      <td><input style="width:130px" value="${r.dev}" placeholder="Describe deviation" onchange="updateHazop(${r.id},'dev',this.value)"></td>
+      <td><textarea style="min-height:50px;width:150px;font-size:12px" onchange="updateHazop(${r.id},'causes',this.value)">${r.causes}</textarea></td>
+      <td><textarea style="min-height:50px;width:150px;font-size:12px" onchange="updateHazop(${r.id},'cons',this.value)">${r.cons}</textarea></td>
+      <td><textarea style="min-height:50px;width:150px;font-size:12px" onchange="updateHazop(${r.id},'safeguards',this.value)">${r.safeguards}</textarea></td>
+      <td><select onchange="updateHazop(${r.id},'sev',parseInt(this.value))">${[1,2,3,4,5].map(v=>`<option value="${v}" ${r.sev===v?'selected':''}>${v}</option>`).join('')}</select></td>
+      <td><select onchange="updateHazop(${r.id},'like',parseInt(this.value))">${[1,2,3,4,5].map(v=>`<option value="${v}" ${r.like===v?'selected':''}>${v}</option>`).join('')}</select></td>
+      <td><span class="badge ${risk.badge}">${risk.label}</span></td>
+      <td><textarea style="min-height:50px;width:140px;font-size:12px" onchange="updateHazop(${r.id},'actions',this.value)">${r.actions}</textarea></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteHazop(${r.id})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('hz-count').textContent = hazopRows.length + ' deviations';
+  const hi = hazopRows.filter(r=>riskCalc(r.sev,r.like).label==='High').length;
+  document.getElementById('hz-high-count').textContent = hi + ' high risk';
+}
+
+function updateHazop(id,field,val){const r=hazopRows.find(r=>r.id===id);if(r)r[field]=val;}
+function deleteHazop(id){hazopRows=hazopRows.filter(r=>r.id!==id);renderHazopTable();}
+function exportHazop(){
+  const h=['#','Guide Word','Parameter','Deviation','Causes','Consequences','Safeguards','Severity','Likelihood','Risk','Actions'];
+  const rows=hazopRows.map((r,i)=>[i+1,r.gw,r.param,r.dev,r.causes,r.cons,r.safeguards,r.sev,r.like,riskCalc(r.sev,r.like).label,r.actions].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv=[h.join(','),...rows].join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='hazop.csv';a.click();
+}
+
+function initHazop(){
+  hazopRows=[
+    {id:1,gw:'MORE',param:'Pressure',dev:'High pressure in reactor',causes:'PRV fails closed, control valve malfunction',cons:'Vessel rupture, loss of containment, possible explosion',safeguards:'PSV-101, high pressure alarm PAH-101, PAHH ESD',sev:5,like:2,actions:'Verify PSV sizing per API 520; install HIPPS'},
+    {id:2,gw:'NO/NOT',param:'Flow',dev:'No flow in cooling water',causes:'Pump failure, blocked strainer, valve closed in error',cons:'Reactor temperature rise, potential runaway, loss of containment',safeguards:'Low flow alarm FIC-201, high temp alarm TAH-202',sev:4,like:3,actions:'Add redundant cooling pump; check SIL requirement'},
+    {id:3,gw:'REVERSE',param:'Flow',dev:'Reverse flow in feed line',causes:'Check valve failure, pump seal failure',cons:'Cross-contamination, process upset',safeguards:'Check valve FCV-301, manual valve MV-301',sev:3,like:2,actions:'Inspect check valves per PM schedule; consider dual block'},
+  ];
+  renderHazopTable();
+}
+
+// =========================================================
+// FAULT TREE — with Intermediate Events
+// =========================================================
+// Data model:
+//   ftIntermediates = [{id, name, gate, children:[{name,prob}]}]
+//   ftDirectBasics  = [{name, prob}]  — feed straight into top gate
+
+let ftIntermediates = [];
+let ftDirectBasics  = [];
+let ftIECount = 0;
+
+function addFTIntermediate(){
+  ftIECount++;
+  const id = 'ie_'+ftIECount;
+  ftIntermediates.push({id, name:'Intermediate Event '+ftIECount, gate:'OR', children:[]});
+  renderFTTree();
+  renderFTDiagram();
+}
+
+function addFTBasic(ieIdx){
+  if(ieIdx === -1){
+    ftDirectBasics.push({name:'Basic Event '+(ftDirectBasics.length+1), prob:0.01});
+  } else {
+    ftIntermediates[ieIdx].children.push({name:'Basic Event '+(ftIntermediates[ieIdx].children.length+1), prob:0.01});
+  }
+  renderFTTree();
+  renderFTDiagram();
+}
+
+function renderFTTree(){
+  // --- Intermediate events ---
+  const ieContainer = document.getElementById('ft-intermediates-list');
+  if(!ieContainer) return;
+  ieContainer.innerHTML = ftIntermediates.map((ie, ii) => {
+    const children = ie.children.map((c, ci) => `
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;padding-left:12px;border-left:2px solid #bfdbfe;">
+        <span style="font-size:10px;color:var(--blue);flex-shrink:0;">BE</span>
+        <input style="flex:1;font-size:12px;" value="${c.name}" placeholder="Basic event name"
+          onchange="ftIntermediates[${ii}].children[${ci}].name=this.value;renderFTDiagram()">
+        <input style="width:72px;font-size:12px;" type="number" value="${c.prob}" step="0.001" min="0" max="1"
+          title="Failure probability" onchange="ftIntermediates[${ii}].children[${ci}].prob=parseFloat(this.value)||0;renderFTDiagram()">
+        <button class="btn btn-danger btn-sm" onclick="ftIntermediates[${ii}].children.splice(${ci},1);renderFTTree();renderFTDiagram()">✕</button>
+      </div>`).join('');
+
+    return `
+    <div style="background:#fffbf5;border:1px solid #fed7aa;border-radius:8px;padding:12px;margin-bottom:10px;">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+        <span style="font-size:10px;font-weight:700;color:var(--yellow);flex-shrink:0;background:#fef9c3;padding:2px 6px;border-radius:4px;">IE</span>
+        <input style="flex:1;" value="${ie.name}" placeholder="Intermediate event name"
+          onchange="ftIntermediates[${ii}].name=this.value;renderFTDiagram()">
+        <select style="width:100px;" onchange="ftIntermediates[${ii}].gate=this.value;renderFTDiagram()">
+          <option value="OR" ${ie.gate==='OR'?'selected':''}>OR gate</option>
+          <option value="AND" ${ie.gate==='AND'?'selected':''}>AND gate</option>
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="ftIntermediates.splice(${ii},1);renderFTTree();renderFTDiagram()">✕</button>
+      </div>
+      ${children || '<div style="font-size:11px;color:var(--text3);padding:4px 0 6px 12px;">No basic events yet</div>'}
+      <button class="btn btn-sm" style="margin-top:4px;font-size:11px;" onclick="addFTBasic(${ii})">+ Add Child Basic Event</button>
+    </div>`;
+  }).join('');
+
+  // --- Direct basics ---
+  const dbContainer = document.getElementById('ft-basics-list');
+  if(!dbContainer) return;
+  dbContainer.innerHTML = ftDirectBasics.map((b, bi) => `
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+      <span style="font-size:10px;color:var(--blue);flex-shrink:0;">BE</span>
+      <input style="flex:1;" value="${b.name}" onchange="ftDirectBasics[${bi}].name=this.value;renderFTDiagram()">
+      <input style="width:78px;" type="number" value="${b.prob}" step="0.001" min="0" max="1"
+        onchange="ftDirectBasics[${bi}].prob=parseFloat(this.value)||0;renderFTDiagram()">
+      <button class="btn btn-danger btn-sm" onclick="ftDirectBasics.splice(${bi},1);renderFTTree();renderFTDiagram()">✕</button>
+    </div>`).join('');
+}
+
+// Compute probability for a gate+children combination
+function gateProb(gate, probs){
+  if(!probs.length) return 0;
+  if(gate==='AND') return probs.reduce((a,p)=>a*p, 1);
+  return 1 - probs.reduce((a,p)=>a*(1-p), 1); // OR
+}
+
+function calcFTA(){
+  const topGate = (document.getElementById('ft-top-gate')||{value:'OR'}).value;
+  const topName = (document.getElementById('ft-top')||{value:'Top Event'}).value || 'Top Event';
+  const hasAny = ftIntermediates.length || ftDirectBasics.length;
+  if(!hasAny){
+    document.getElementById('ft-results').innerHTML='<div class="alert alert-warn">Add intermediate events or basic events to build the tree.</div>';
+    return;
+  }
+
+  // Calculate each intermediate event probability
+  const ieProbs = ftIntermediates.map(ie => {
+    const childProbs = ie.children.map(c => c.prob);
+    return {ie, p: gateProb(ie.gate, childProbs)};
+  });
+
+  // Collect all inputs to the top gate
+  const topInputProbs = [
+    ...ieProbs.map(x => x.p),
+    ...ftDirectBasics.map(b => b.prob)
+  ];
+  const pTop = gateProb(topGate, topInputProbs);
+
+  // Build results table
+  let ieRows = ieProbs.map(({ie, p}) => {
+    const childRows = ie.children.map(c =>
+      `<tr style="background:#f8fafc"><td style="padding-left:28px;font-size:11px;color:var(--text3)">↳ ${c.name}</td><td></td><td style="font-family:monospace;font-size:11px">${c.prob.toExponential(3)}</td><td></td></tr>`
+    ).join('');
+    return `<tr style="background:#fffbf5">
+      <td style="font-weight:600">${ie.name}</td>
+      <td><span class="badge badge-yellow">Intermediate</span></td>
+      <td style="font-family:monospace">${p.toExponential(3)}</td>
+      <td><span class="badge badge-${ie.gate==='OR'?'orange':'blue'}">${ie.gate} (${ie.children.length} inputs)</span></td>
+    </tr>${childRows}`;
+  }).join('');
+
+  let dbRows = ftDirectBasics.map(b =>
+    `<tr><td>${b.name}</td><td><span class="badge badge-blue">Direct</span></td><td style="font-family:monospace">${b.prob.toExponential(3)}</td><td>—</td></tr>`
+  ).join('');
+
+  const pColor = pTop>0.01?'var(--red)':pTop>0.001?'var(--yellow)':'var(--green)';
+  document.getElementById('ft-results').innerHTML=`
+    <div class="lopa-result" style="margin-bottom:14px;">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">Top Event Probability — "${topName}"</div>
+      <div style="font-size:28px;font-weight:700;color:${pColor};font-family:monospace">${pTop.toExponential(4)}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px;">Top gate: <strong>${topGate}</strong> | ${topInputProbs.length} input(s)</div>
+    </div>
+    <table>
+      <thead><tr><th>Event</th><th>Type</th><th>Probability</th><th>Gate / Notes</th></tr></thead>
+      <tbody>${ieRows}${dbRows}</tbody>
+    </table>
+    <div class="alert alert-info" style="margin-top:12px;">
+      AND gate: P = ∏pᵢ &nbsp;|&nbsp; OR gate: P = 1 − ∏(1−pᵢ)
+    </div>`;
+  renderFTDiagram();
+}
+
+function renderFTDiagram(){
+  const svg = document.getElementById('ft-svg');
+  if(!svg) return;
+  const topName = (document.getElementById('ft-top')||{value:'Top Event'}).value || 'Top Event';
+  const topGate = (document.getElementById('ft-top-gate')||{value:'OR'}).value;
+
+  // ---- Layout constants (bigger boxes so text fits) ----
+  const NW=140, NH=48;          // node (top event / intermediate) width & height
+  const GW=52,  GH=32;          // gate symbol width & height
+  const BR=28;                  // basic event circle radius
+  const LINEL=14;               // line height for wrapped text inside nodes
+  const COL_PAD=16;             // extra padding between columns
+  const VSEP_TG=18;             // vertical gap: top event bottom → top gate top
+  const VSEP_GI=52;             // vertical gap: top gate bottom → intermediate top
+  const VSEP_IG=14;             // vertical gap: intermediate bottom → ie-gate top
+  const VSEP_GB=52;             // vertical gap: ie-gate bottom → basic event top
+
+  // Column width = enough for the widest basic event name
+  const allNames = [
+    ...ftIntermediates.flatMap(ie=>ie.children.map(c=>c.name)),
+    ...ftDirectBasics.map(b=>b.name)
+  ];
+  const maxNameLen = allNames.reduce((a,n)=>Math.max(a,n.length),6);
+  // ~6px per char at font-size 10, minimum BR*2+COL_PAD
+  const COL_W = Math.max(BR*2+COL_PAD, Math.min(150, maxNameLen*6.5+COL_PAD));
+
+  const ieCols = ftIntermediates.map(ie => Math.max(1, ie.children.length));
+  const totalIECols = ieCols.reduce((a,b)=>a+b, 0);
+  const totalCols = totalIECols + ftDirectBasics.length;
+
+  const W = Math.max(NW+80, totalCols * COL_W + 60);
+
+  // Y positions
+  const topY   = 14;
+  const tgY    = topY + NH + VSEP_TG;           // top gate top-left y
+  const tgCY   = tgY + GH/2;                    // top gate center y
+  const ieTopY = tgY + GH + VSEP_GI;            // intermediate rect top
+  const ieBotY = ieTopY + NH;
+  const ieGY   = ieBotY + VSEP_IG;              // ie gate top-left y
+  const ieGCY  = ieGY + GH/2;
+  const beTopY = ieGY + GH + VSEP_GB;           // basic event circle center y
+  const beCY   = beTopY + BR;
+
+  const hasIE  = ftIntermediates.length > 0;
+  // direct basics sit at same Y level as intermediates if no IEs
+  const dbTopY = hasIE ? beTopY : tgY + GH + VSEP_GI;
+  const dbCY   = hasIE ? beCY : dbTopY + BR;
+
+  const totalH = (hasIE ? beCY : dbCY) + BR + 36;
+  const H = Math.max(260, totalH);
+
+  let els = '';
+
+  // ---- Top Event box ----
+  const teCX = W/2;
+  // Word-wrap top event name, max 18 chars per line
+  const teWords = topName.split(' ');
+  const teLines = [];
+  let teCur = '';
+  teWords.forEach(w => {
+    if ((teCur+' '+w).trim().length > 18 && teCur){ teLines.push(teCur.trim()); teCur=w; }
+    else teCur = (teCur+' '+w).trim();
+  });
+  if (teCur) teLines.push(teCur.trim());
+  // Box grows with line count
+  const teBoxH = Math.max(NH, 14 + (1+teLines.length)*LINEL + 6);
+  els += `<rect x="${teCX-NW/2}" y="${topY}" width="${NW}" height="${teBoxH}" rx="6"
+    fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>`;
+  els += `<text x="${teCX}" y="${topY+12}" text-anchor="middle"
+    fill="#991b1b" font-size="8" font-weight="700">TOP EVENT</text>`;
+  teLines.forEach((ln, i) => {
+    els += `<text x="${teCX}" y="${topY+14+LINEL*(i+1)}" text-anchor="middle"
+      fill="#7f1d1d" font-size="10" font-weight="600">${ln}</text>`;
+  });
+  const teBoxBot = topY + teBoxH;
+
+  // ---- Top Gate ----
+  const tgColor = topGate==='AND'?'#b84a08':'#1d4ed8';
+  const tgFill  = topGate==='AND'?'#fff7ed':'#eff6ff';
+  els += `<line x1="${teCX}" y1="${teBoxBot}" x2="${teCX}" y2="${tgY}" stroke="#c8cdd7" stroke-width="1.5"/>`;
+  els += drawGate(teCX, tgCY, GW, GH, topGate, tgFill, tgColor);
+
+  // ---- Column X positions ----
+  const allColXs = [];
+  let colOffset = COL_W/2 + 30;
+  const ieColStarts = [];
+  ftIntermediates.forEach((ie, ii) => {
+    ieColStarts.push(allColXs.length);
+    for(let c=0; c<ieCols[ii]; c++){
+      allColXs.push(colOffset);
+      colOffset += COL_W;
+    }
+  });
+  const dbColStart = allColXs.length;
+  ftDirectBasics.forEach(()=>{ allColXs.push(colOffset); colOffset += COL_W; });
+
+  // ---- Intermediate Events ----
+  ftIntermediates.forEach((ie, ii) => {
+    const myColIdxs = Array.from({length:ieCols[ii]},(_,k)=>ieColStarts[ii]+k);
+    const ieCX = myColIdxs.reduce((a,i)=>a+allColXs[i],0)/myColIdxs.length;
+
+    // connector from top gate to IE box
+    els += `<line x1="${teCX}" y1="${tgY+GH}" x2="${ieCX}" y2="${ieTopY}"
+      stroke="#c8cdd7" stroke-width="1.5" stroke-dasharray="5,3"/>`;
+
+    // IE rectangle — wide enough for text
+    const ieW = Math.max(NW, ieCols[ii]*COL_W - 10);
+    els += `<rect x="${ieCX-ieW/2}" y="${ieTopY}" width="${ieW}" height="${NH}" rx="6"
+      fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>`;
+    // IE label: "INTERMEDIATE" header + name
+    const ieName = ie.name;
+    const ieNameLines = ieName.length > 18
+      ? [ieName.substring(0,18), ieName.substring(18,36)]
+      : [ieName];
+    const ieLine1Y = ieTopY + NH/2 - (ieNameLines.length * LINEL)/2;
+    els += `<text x="${ieCX}" y="${ieLine1Y-2}" text-anchor="middle"
+      fill="#92400e" font-size="8" font-weight="700">INTERMEDIATE</text>`;
+    ieNameLines.forEach((ln,i) => {
+      els += `<text x="${ieCX}" y="${ieLine1Y+LINEL*(i+1)}" text-anchor="middle"
+        fill="#713f12" font-size="10" font-weight="600">${ln}</text>`;
+    });
+
+    // IE Gate
+    const ieGColor = ie.gate==='AND'?'#b84a08':'#1d4ed8';
+    const ieGFill  = ie.gate==='AND'?'#fff7ed':'#eff6ff';
+    els += `<line x1="${ieCX}" y1="${ieBotY}" x2="${ieCX}" y2="${ieGY}"
+      stroke="#c8cdd7" stroke-width="1.5"/>`;
+    els += drawGate(ieCX, ieGCY, GW, GH, ie.gate, ieGFill, ieGColor);
+
+    // Basic event children
+    if(ie.children.length===0){
+      const cx = allColXs[ieColStarts[ii]];
+      els += `<line x1="${ieCX}" y1="${ieGY+GH}" x2="${cx}" y2="${beCY-BR}"
+        stroke="#e0e3ea" stroke-width="1" stroke-dasharray="3,2"/>`;
+      els += `<circle cx="${cx}" cy="${beCY}" r="${BR}" fill="#f8fafc" stroke="#e0e3ea" stroke-width="1.5"/>`;
+      els += `<text x="${cx}" y="${beCY+4}" text-anchor="middle" fill="#d1d5db" font-size="9">(empty)</text>`;
+    } else {
+      ie.children.forEach((c, ci) => {
+        const cx = allColXs[ieColStarts[ii]+ci];
+        els += `<line x1="${ieCX}" y1="${ieGY+GH}" x2="${cx}" y2="${beCY-BR}"
+          stroke="#c8cdd7" stroke-width="1.2" stroke-dasharray="4,2"/>`;
+        els += drawBasicEvent(cx, beCY, BR, c.name, c.prob);
+      });
+    }
+  });
+
+  // ---- Direct Basics ----
+  ftDirectBasics.forEach((b, bi) => {
+    const cx = allColXs[dbColStart+bi];
+    const connY1 = tgY+GH;
+    const connY2 = dbCY-BR;
+    els += `<line x1="${teCX}" y1="${connY1}" x2="${cx}" y2="${connY2}"
+      stroke="#c8cdd7" stroke-width="1.5" stroke-dasharray="5,3"/>`;
+    els += drawBasicEvent(cx, dbCY, BR, b.name, b.prob);
+  });
+
+  if(!ftIntermediates.length && !ftDirectBasics.length){
+    els = `<text x="${W/2}" y="130" text-anchor="middle" fill="#9ca3af" font-size="13"
+      dominant-baseline="middle">Add events to build the fault tree</text>`;
+  }
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('height', H);
+  svg.innerHTML = els;
+}
+
+// Draw a basic event circle with probability inside and name below (wrapped)
+function drawBasicEvent(cx, cy, r, name, prob){
+  let els = '';
+  els += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>`;
+  // Probability centered inside circle — two lines: value + "p="
+  els += `<text x="${cx}" y="${cy-5}" text-anchor="middle" fill="#1e40af"
+    font-size="9" font-weight="700">${prob.toExponential(2)}</text>`;
+  els += `<text x="${cx}" y="${cy+7}" text-anchor="middle" fill="#3b82f6" font-size="8">prob</text>`;
+  // Name below circle — wrap at ~12 chars per line
+  const words = name.split(' ');
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    if((cur+' '+w).trim().length > 12 && cur){ lines.push(cur.trim()); cur = w; }
+    else cur = (cur+' '+w).trim();
+  });
+  if(cur) lines.push(cur.trim());
+  const nameBaseY = cy + r + 13;
+  lines.forEach((ln, i) => {
+    els += `<text x="${cx}" y="${nameBaseY + i*12}" text-anchor="middle"
+      fill="#374151" font-size="10" font-weight="500">${ln}</text>`;
+  });
+  return els;
+}
+
+function drawGate(cx, cy, w, h, type, fill, stroke){
+  // Draws gate symbol centered at (cx, cy)
+  const hw=w/2, hh=h/2;
+  const label = type==='AND'?'AND':'OR';
+  if(type==='AND'){
+    // Flat-bottom D-shape (AND gate)
+    return `<path d="M${cx-hw} ${cy+hh} L${cx-hw} ${cy-hh} L${cx+hw} ${cy-hh}
+      Q${cx+hw+8} ${cy} ${cx+hw} ${cy+hh} Z"
+      fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10"
+        fill="${stroke}" font-weight="800">${label}</text>`;
+  }
+  // Curved shield (OR gate)
+  return `<path d="M${cx-hw} ${cy+hh} Q${cx-hw} ${cy-hh} ${cx} ${cy-hh-4}
+    Q${cx+hw} ${cy-hh} ${cx+hw} ${cy+hh} Q${cx} ${cy+hh-6} ${cx-hw} ${cy+hh} Z"
+    fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+    <text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10"
+      fill="${stroke}" font-weight="800">${label}</text>`;
+}
+
+// =========================================================
+// BOWTIE
+// =========================================================
+function addBowtieRow(type){
+  const c=document.getElementById(type==='threat'?'bt-threats-list':'bt-cons-list');
+  const d=document.createElement('div');d.className='form-row';d.style.marginBottom='8px';
+  d.innerHTML=`<input class="bt-${type}" placeholder="${type==='threat'?'Threat':'Consequence'}"><input class="bt-${type==='threat'?'tbarrier':'cbarrier'}" placeholder="Barrier">`;
+  c.appendChild(d);renderBowtie();
+}
+function renderBowtie(){
+  const svg=document.getElementById('bt-svg');
+  const topEvent=document.getElementById('bt-top').value||'Top Event';
+  const threats=[...document.querySelectorAll('.bt-threat')].map(e=>e.value).filter(v=>v);
+  const tBarriers=[...document.querySelectorAll('.bt-tbarrier')].map(e=>e.value);
+  const cons=[...document.querySelectorAll('.bt-con')].map(e=>e.value).filter(v=>v);
+  const cBarriers=[...document.querySelectorAll('.bt-cbarrier')].map(e=>e.value);
+  const W=700,H=Math.max(300,Math.max(threats.length,cons.length)*80+100);
+  const midX=W/2,midY=H/2;
+  const tSpacing=H/(threats.length+1),cSpacing=H/(cons.length+1);
+  let els='';
+  // Center diamond
+  els+=`<polygon points="${midX},${midY-30} ${midX+52},${midY} ${midX},${midY+30} ${midX-52},${midY}" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>`;
+  els+=`<text x="${midX}" y="${midY+5}" text-anchor="middle" fill="#7f1d1d" font-size="10" font-weight="700">${topEvent.substring(0,17)}</text>`;
+  threats.forEach((t,i)=>{
+    const ty=(i+1)*tSpacing;
+    els+=`<rect x="8" y="${ty-18}" width="128" height="36" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
+      <text x="72" y="${ty+5}" text-anchor="middle" fill="#1e40af" font-size="10">${t.substring(0,18)}</text>
+      <line x1="136" y1="${ty}" x2="${midX-52}" y2="${midY}" stroke="#c8cdd7" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+    if(tBarriers[i]){const bx=136+(midX-52-136)/2,by=ty+(midY-ty)/2;
+      els+=`<rect x="${bx-38}" y="${by-13}" width="76" height="26" rx="4" fill="#f0fdf4" stroke="#16a34a" stroke-width="1"/>
+        <text x="${bx}" y="${by+4}" text-anchor="middle" fill="#14532d" font-size="9">${tBarriers[i].substring(0,12)}</text>`;}
+  });
+  cons.forEach((c,i)=>{
+    const cy=(i+1)*cSpacing,cX=W-136;
+    els+=`<rect x="${cX}" y="${cy-18}" width="128" height="36" rx="5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+      <text x="${cX+64}" y="${cy+5}" text-anchor="middle" fill="#4c1d95" font-size="10">${c.substring(0,18)}</text>
+      <line x1="${midX+52}" y1="${midY}" x2="${cX}" y2="${cy}" stroke="#c8cdd7" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+    if(cBarriers[i]){const bx=midX+52+(cX-midX-52)/2,by=midY+(cy-midY)/2;
+      els+=`<rect x="${bx-38}" y="${by-13}" width="76" height="26" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1"/>
+        <text x="${bx}" y="${by+4}" text-anchor="middle" fill="#134e4a" font-size="9">${cBarriers[i].substring(0,12)}</text>`;}
+  });
+  els+=`<text x="8" y="${H-6}" fill="#9ca3af" font-size="8">◀ THREATS / PREVENTION</text>`;
+  els+=`<text x="${W-8}" y="${H-6}" text-anchor="end" fill="#9ca3af" font-size="8">MITIGATION / CONSEQUENCES ▶</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=els;
+}
+
+// =========================================================
+// LOPA
+// =========================================================
+function addIPL(){
+  iplCount++;
+  const id='ipl_'+iplCount;
+  iplList.push({id});
+  const c=document.getElementById('ipl-list');
+  document.getElementById('ipl-empty').style.display='none';
+  const d=document.createElement('div');d.className='lopa-row';d.id='row_'+id;
+  d.innerHTML=`<div class="form-row">
+    <div class="form-group"><label>IPL ${iplCount} — Description</label><input id="${id}_desc" placeholder="e.g. High pressure alarm PAH-101 + operator response"></div>
+    <div class="form-group"><label>IPL Type</label>
+      <select id="${id}_type" onchange="autoFillPFD('${id}')">
+        <option value="">-- Select Type --</option>
+        <option value="0.1">Alarm + Operator Response (PFD = 0.1)</option>
+        <option value="0.1">BPCS Control Loop (PFD = 0.1)</option>
+        <option value="0.01">SIS SIL 1 (PFD = 0.01)</option>
+        <option value="0.001">SIS SIL 2 (PFD = 0.001)</option>
+        <option value="0.0001">SIS SIL 3 (PFD = 0.0001)</option>
+        <option value="0.01">PSV / Relief Valve (PFD = 0.01)</option>
+        <option value="0.01">Rupture Disk (PFD = 0.01)</option>
+        <option value="0.01">Dike / Bund (PFD = 0.01)</option>
+        <option value="custom">Custom PFD</option>
+      </select>
+    </div>
+    <div class="form-group"><label>PFD Value</label><input id="${id}_pfd" type="number" value="0.1" step="0.001" min="0" max="1"></div>
+    <div class="form-group" style="align-self:flex-end;"><button class="btn btn-danger btn-sm" onclick="removeIPL('row_${id}','${id}')">✕ Remove</button></div>
+  </div>`;
+  c.appendChild(d);
+}
+function autoFillPFD(id){const s=document.getElementById(id+'_type');if(s.value&&s.value!=='custom')document.getElementById(id+'_pfd').value=s.value;}
+function removeIPL(rowId,iplId){document.getElementById(rowId).remove();iplList=iplList.filter(i=>i.id!==iplId);if(!document.querySelectorAll('.lopa-row').length)document.getElementById('ipl-empty').style.display='block';}
+function calcLOPA(){
+  const ief=parseFloat(document.getElementById('lopa-ief').value)||0;
+  const cm=parseFloat(document.getElementById('lopa-cm').value)||1;
+  const tolFreq=parseFloat(document.getElementById('lopa-sev').value);
+  const pfds=[...document.querySelectorAll('[id$="_pfd"]')].map(el=>parseFloat(el.value)||0);
+  const combinedPFD=pfds.reduce((a,p)=>a*p,1);
+  const mf=ief*cm*combinedPFD;
+  document.getElementById('lr-ief').textContent=ief.toExponential(2);
+  document.getElementById('lr-pfd').textContent=combinedPFD.toExponential(2);
+  document.getElementById('lr-mf').textContent=mf.toExponential(2);
+  document.getElementById('lopa-result').style.display='block';
+  let verdict='',silReq='';
+  if(mf<=tolFreq){
+    verdict=`<div class="alert alert-success">✓ Mitigated frequency (${mf.toExponential(2)} /yr) is within the tolerable risk target (${tolFreq.toExponential(2)} /yr). Protection layers are SUFFICIENT.</div>`;
+  } else {
+    const gap=mf/tolFreq;
+    const sil=gap>=10000?'SIL 3':gap>=1000?'SIL 2':'SIL 1';
+    verdict=`<div class="alert alert-danger">✗ Mitigated frequency (${mf.toExponential(2)} /yr) EXCEEDS tolerable risk (${tolFreq.toExponential(2)} /yr). Risk reduction gap: ${gap.toFixed(0)}×. Additional IPLs required.</div>`;
+    silReq=`<div class="alert alert-warn">Estimated additional SIL requirement: <strong>${sil}</strong> (target PFD ≤ ${(tolFreq/mf).toExponential(1)})</div>`;
+  }
+  document.getElementById('lr-verdict').outerHTML=verdict;
+  document.getElementById('lr-sil-req').innerHTML=silReq;
+}
+
+// =========================================================
+// EVENT TREE
+// =========================================================
+function initETBarriers(){
+  if(etBarrierCount>0)return;
+  addETBarrier('High-High temperature alarm + ESD',0.9);
+  addETBarrier('Automatic deluge system',0.95);
+  addETBarrier('Emergency response team',0.7);
+}
+function addETBarrier(name,prob){
+  etBarrierCount++;
+  const id='etb_'+etBarrierCount;
+  const c=document.getElementById('et-barriers');
+  const d=document.createElement('div');d.className='form-row';d.style.marginBottom='8px';d.id='etrow_'+id;
+  d.innerHTML=`<input id="${id}_name" value="${name||''}" placeholder="Safety function name">
+    <input id="${id}_prob" type="number" value="${prob||0.9}" min="0" max="1" step="0.01" title="Success probability (0–1)">
+    <button class="btn btn-danger btn-sm" onclick="document.getElementById('etrow_${id}').remove()">✕</button>`;
+  c.appendChild(d);
+}
+function getETData(){
+  return [...document.querySelectorAll('[id^="etb_"][id$="_name"]')].map(el=>{
+    const id=el.id.replace('_name','');
+    return{name:el.value,prob:parseFloat(document.getElementById(id+'_prob').value)||0.9};
+  });
+}
+function calcETA(){
+  const ieF=parseFloat(document.getElementById('et-ief').value)||0;
+  const ieP=parseFloat(document.getElementById('et-iep').value)||1;
+  const ie=document.getElementById('et-ie').value||'Initiating Event';
+  const barriers=getETData();
+  if(!barriers.length){document.getElementById('et-results').innerHTML='<div class="card-title" style="margin-bottom:10px;">Event Tree Results</div><div class="alert alert-info">Add safety functions above.</div>';return;}
+  const nb=barriers.length,no=Math.pow(2,nb);
+  let rows='';
+  for(let mask=0;mask<no;mask++){
+    let p=ieF*ieP,path=[];
+    for(let b=0;b<nb;b++){
+      const s=!!(mask&(1<<(nb-1-b)));
+      p*=s?barriers[b].prob:(1-barriers[b].prob);
+      path.push(s?'✓ Success':'✗ Failure');
+    }
+    const allS=mask===(no-1),allF=mask===0;
+    const badge=allS?'badge-green':allF?'badge-red':'badge-yellow';
+    const label=allS?'Safe outcome':allF?'Major accident':'Partial mitigation';
+    rows+=`<tr><td>${path.join(' → ')}</td><td><span class="badge ${badge}">${label}</span></td><td style="font-family:monospace">${p.toExponential(3)}</td><td>${(p/ieF*100).toFixed(1)}%</td></tr>`;
+  }
+  document.getElementById('et-results').innerHTML=`
+    <div class="card-title" style="margin-bottom:10px;">Event Tree Outcomes — IE: "${ie}"</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Safety Function Outcomes</th><th>Scenario</th><th>Frequency (yr⁻¹)</th><th>% of IE Freq</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="alert alert-info" style="margin-top:12px;">IE frequency: ${(ieF*ieP).toExponential(3)} /yr across ${no} outcome branches.</div>`;
+  renderETA();
+}
+function renderETA(){
+  const barriers=getETData();
+  const ie=(document.getElementById('et-ie')||{value:'IE'}).value;
+  const svg=document.getElementById('et-svg');
+  const n=barriers.length;
+  if(!n){svg.innerHTML='<text x="50%" y="100" text-anchor="middle" fill="#9ca3af" font-size="13" dy="0">Add safety functions to build event tree</text>';svg.setAttribute('height',200);return;}
+  const W=800,colW=Math.min(120,(W-120)/n),no=Math.pow(2,n),rowH=Math.max(30,260/no),H=no*rowH+80;
+  svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let els='';
+  els+=`<rect x="8" y="${H/2-18}" width="88" height="36" rx="5" fill="#fff7ed" stroke="#d4570a" stroke-width="1.5"/>
+    <text x="52" y="${H/2+5}" text-anchor="middle" fill="#7c2d12" font-size="10" font-weight="600">${ie.substring(0,12)}</text>
+    <line x1="96" y1="${H/2}" x2="114" y2="${H/2}" stroke="#c8cdd7" stroke-width="1.5"/>`;
+  barriers.forEach((b,i)=>{
+    const x=120+i*colW+colW/2;
+    els+=`<text x="${x}" y="18" text-anchor="middle" fill="#4b5563" font-size="9" font-weight="600">${b.name.substring(0,14)}</text>
+      <text x="${x}" y="32" text-anchor="middle" fill="#9ca3af" font-size="8">P(s)=${b.prob.toFixed(2)}</text>`;
+  });
+  for(let mask=0;mask<no;mask++){
+    const y=60+mask*rowH+rowH/2;
+    const allS=mask===no-1,allF=mask===0;
+    const fill=allS?'#d1fae5':allF?'#fee2e2':'#fef9c3';
+    const stroke=allS?'#16a34a':allF?'#dc2626':'#ca8a04';
+    const ox=120+n*colW+5;
+    els+=`<rect x="${ox}" y="${y-13}" width="80" height="24" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+      <text x="${ox+40}" y="${y+5}" text-anchor="middle" fill="${stroke}" font-size="8">${allS?'Safe':allF?'Major acc.':'Partial'}</text>`;
+  }
+  svg.innerHTML=els;
+}
+
+// =========================================================
+// PROBABILITY CALCULATOR
+// =========================================================
+function switchProbTab(idx,el){
+  document.querySelectorAll('[id^="ptab-"]').forEach((t,i)=>{t.style.display=i===idx?'block':'none';});
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(idx===0)calcProb();if(idx===1)calcRel();if(idx===2)calcSIL();if(idx===3)calcRF();
+}
+function calcProb(){
+  const type=document.getElementById('prob-type').value;
+  document.getElementById('bayes-inputs').style.display=type==='bayes'?'block':'none';
+  document.getElementById('prob-inputs-basic').style.display=type==='bayes'?'none':'block';
+  document.getElementById('koon-k-group').style.display=type==='koon'?'block':'none';
+  let result,detail;
+  if(type==='bayes'){
+    const pa=parseFloat(document.getElementById('bayes-pa').value)||0;
+    const pba=parseFloat(document.getElementById('bayes-pba').value)||0;
+    const pbna=parseFloat(document.getElementById('bayes-pbna').value)||0;
+    const pb=pa*pba+(1-pa)*pbna;
+    result=pb>0?(pa*pba)/pb:0;
+    detail=`P(A|B) = P(B|A)·P(A) / P(B)\nP(B) = ${pb.toFixed(6)}\nResult = ${result.toFixed(6)}`;
+  } else {
+    const vals=(document.getElementById('prob-vals').value||'').split(',').map(v=>parseFloat(v.trim())).filter(v=>!isNaN(v));
+    if(!vals.length){document.getElementById('prob-result-val').textContent='—';return;}
+    if(type==='series'){result=vals.reduce((a,b)=>a*b,1);detail=`P = ${vals.join(' × ')}\n= ${result.toExponential(4)}`;}
+    else if(type==='parallel'){result=1-vals.reduce((a,b)=>a*(1-b),1);detail=`P = 1 − ∏(1−pᵢ)\n= ${result.toExponential(4)}`;}
+    else if(type==='koon'){
+      const k=parseInt(document.getElementById('koon-k').value)||1;
+      const p=vals.reduce((a,b)=>a+b,0)/vals.length,n=vals.length;
+      let prob=0;for(let j=k;j<=n;j++)prob+=comb(n,j)*Math.pow(p,j)*Math.pow(1-p,n-j);
+      result=prob;detail=`K-out-of-N: ${k}oo${n}\nAvg p = ${p.toFixed(4)}\nResult = ${result.toExponential(4)}`;
+    }
+  }
+  document.getElementById('prob-result-val').textContent=result?.toExponential(4)||'—';
+  document.getElementById('prob-result-label').textContent=type==='bayes'?'P(A|B) — Posterior Probability':'System Failure Probability';
+  document.getElementById('prob-result-detail').innerText=detail||'';
+}
+function comb(n,k){if(k<0||k>n)return 0;if(k===0||k===n)return 1;let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return Math.round(r);}
+function calcRel(){
+  const type=document.getElementById('rel-type').value;
+  const mtbf=parseFloat(document.getElementById('rel-mtbf').value)||1;
+  const t=parseFloat(document.getElementById('rel-t').value)||0;
+  const lambda=1/mtbf;let result,detail,label;
+  if(type==='mtbf2fr'){result=lambda;label='Failure Rate λ (per hour)';detail=`λ = 1 / MTBF\n= 1 / ${mtbf.toFixed(0)}\n= ${lambda.toExponential(4)} /hr`;}
+  else if(type==='fr2mtbf'){result=mtbf;label='MTBF (hours)';detail=`MTBF = 1 / λ\n= ${mtbf.toFixed(0)} hrs`;}
+  else if(type==='reliability'){result=Math.exp(-lambda*t);label='Reliability R(t)';detail=`R(t) = e^(−λt)\n= e^(−${lambda.toExponential(3)} × ${t})\n= ${result.toFixed(6)}`;}
+  else if(type==='unreliability'){result=1-Math.exp(-lambda*t);label='Unreliability F(t)';detail=`F(t) = 1 − e^(−λt)\n= ${result.toFixed(6)}`;}
+  else if(type==='pfd-sis'){result=lambda*t/2;label='PFD_avg (1oo1, no DC)';detail=`PFD_avg ≈ λ_D × T₁ / 2\n= ${lambda.toExponential(4)} × ${t} / 2\n= ${result.toExponential(4)}`;}
+  document.getElementById('rel-result-val').textContent=result?.toExponential(4)||'—';
+  document.getElementById('rel-result-label').textContent=label||'';
+  document.getElementById('rel-result-detail').innerText=detail||'';
+}
+function calcSIL(){
+  const arch=document.getElementById('sil-arch').value;
+  const ld=parseFloat(document.getElementById('sil-lambda').value)||0;
+  const t1=parseFloat(document.getElementById('sil-t1').value)||8760;
+  const dc=parseFloat(document.getElementById('sil-dc').value)||0;
+  const beta=parseFloat(document.getElementById('sil-beta').value)||0;
+  const ldu=ld*(1-dc);
+  let pfd;
+  if(arch==='1oo1')pfd=ld*t1/2;
+  else if(arch==='1oo2')pfd=Math.pow(ldu*t1/2,2)+beta*ldu*t1/2;
+  else if(arch==='2oo2')pfd=2*ld*t1/2;
+  else if(arch==='2oo3')pfd=3*Math.pow(ldu*t1,2)/4+beta*ldu*t1/2;
+  let sil,silColor;
+  if(pfd>=0.01&&pfd<0.1){sil='SIL 1';silColor='var(--green)';}
+  else if(pfd>=0.001&&pfd<0.01){sil='SIL 2';silColor='var(--blue)';}
+  else if(pfd>=0.0001&&pfd<0.001){sil='SIL 3';silColor='var(--accent)';}
+  else if(pfd<0.0001){sil='SIL 4';silColor='var(--red)';}
+  else{sil='< SIL 1';silColor='var(--text3)';}
+  document.getElementById('sil-result-val').textContent=pfd?.toExponential(4)||'—';
+  document.getElementById('sil-result-sil').innerHTML=`<span style="color:${silColor}">${sil} Achieved</span>`;
+  document.getElementById('sil-result-detail').innerText=`Architecture: ${arch}\nλ_D = ${ld.toExponential(3)} /hr\nT₁ = ${t1} hr | DC = ${(dc*100).toFixed(0)}% | β = ${(beta*100).toFixed(0)}%`;
+}
+function calcRF(){
+  const freq=parseFloat(document.getElementById('rf-freq').value)||0;
+  const pharm=parseFloat(document.getElementById('rf-pharm').value)||0;
+  const pfatal=parseFloat(document.getElementById('rf-pfatal').value)||0;
+  const occ=parseFloat(document.getElementById('rf-occ').value)||0;
+  const irpa=freq*pharm*pfatal*occ;
+  let verdict,vColor;
+  if(irpa<1e-6){verdict='✓ Broadly Acceptable — IRPA below 10⁻⁶/yr';vColor='var(--green)';}
+  else if(irpa<1e-4){verdict='⚠ ALARP Region — reduce risk if reasonably practicable';vColor='var(--yellow)';}
+  else{verdict='✗ Broadly Unacceptable — risk must be reduced immediately';vColor='var(--red)';}
+  document.getElementById('rf-result-val').textContent=irpa.toExponential(3);
+  document.getElementById('rf-result-detail').innerText=`IRPA = Freq × P(harm) × P(fatal) × Occupancy\n= ${freq} × ${pharm} × ${pfatal} × ${occ}`;
+  document.getElementById('rf-verdict').innerHTML=`<span style="color:${vColor}">${verdict}</span>`;
+}
+
+// =========================================================
+// RISK MATRIX
+// =========================================================
+function buildRiskMatrix(){
+  const tbody=document.getElementById('rm-body');tbody.innerHTML='';
+  const labs={1:'Negligible',2:'Minor',3:'Moderate',4:'Major',5:'Catastrophic'};
+  for(let s=5;s>=1;s--){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<th style="width:88px;font-size:10px;">${s} ${labs[s]}</th>`;
+    for(let l=1;l<=5;l++){
+      const v=s*l;let cls;
+      if(v<=3)cls='rm-vl';else if(v<=6)cls='rm-l';else if(v<=12)cls='rm-m';else cls='rm-h';
+      tr.innerHTML+=`<td class="${cls} rm-cell" onclick="selectRiskCell(${s},${l})" title="Score: ${v}">${v}</td>`;
+    }
+    tbody.appendChild(tr);
+  }
+  updateRiskMatrix();
+}
+function selectRiskCell(s,l){document.getElementById('rm-sev').value=s;document.getElementById('rm-like').value=l;updateRiskMatrix();}
+function updateRiskMatrix(){
+  const s=parseInt(document.getElementById('rm-sev').value)||1;
+  const l=parseInt(document.getElementById('rm-like').value)||1;
+  const v=s*l;let label,badge;
+  if(v<=3){label='Very Low Risk';badge='badge-green';}
+  else if(v<=6){label='Low Risk';badge='badge-yellow';}
+  else if(v<=12){label='Medium Risk';badge='badge-orange';}
+  else{label='High Risk';badge='badge-red';}
+  document.getElementById('rm-score').textContent=v;
+  document.getElementById('rm-verdict').innerHTML=`<span class="badge ${badge}" style="font-size:13px;padding:4px 14px;">${label}</span>`;
+  document.querySelectorAll('.rm-cell').forEach(td=>{td.style.outline='';td.style.outlineOffset='';});
+  const rows=document.querySelectorAll('#rm-body tr');
+  const ri=5-s;
+  if(rows[ri]){const cells=rows[ri].querySelectorAll('td');if(cells[l-1]){cells[l-1].style.outline='2px solid #1a1d23';cells[l-1].style.outlineOffset='-2px';}}
+}
+function addToRiskRegister(){
+  const desc=document.getElementById('rm-desc').value||'Unspecified scenario';
+  const s=parseInt(document.getElementById('rm-sev').value)||1;
+  const l=parseInt(document.getElementById('rm-like').value)||1;
+  const v=s*l;let label,badge;
+  if(v<=3){label='Very Low';badge='badge-green';}
+  else if(v<=6){label='Low';badge='badge-yellow';}
+  else if(v<=12){label='Medium';badge='badge-orange';}
+  else{label='High';badge='badge-red';}
+  riskRegister.push({desc,s,l,v,label,badge});
+  renderRiskRegister();
+}
+function renderRiskRegister(){
+  const tbody=document.getElementById('rr-body');
+  if(!riskRegister.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px;">No risks recorded yet</td></tr>';return;}
+  tbody.innerHTML=riskRegister.map((r,i)=>`<tr>
+    <td>${i+1}</td><td>${r.desc}</td><td>${r.s}</td><td>${r.l}</td>
+    <td style="font-weight:600;">${r.v}</td>
+    <td><span class="badge ${r.badge}">${r.label}</span></td>
+    <td><button class="btn btn-danger btn-sm" onclick="riskRegister.splice(${i},1);renderRiskRegister()">✕</button></td>
+  </tr>`).join('');
+}
+function clearRiskRegister(){riskRegister=[];renderRiskRegister();}
+
+// =========================================================
+// DASHBOARD
+// =========================================================
+function refreshDashboard(){
+  document.getElementById('dash-hazop').textContent=hazopRows.length;
+  document.getElementById('dash-ipl').textContent=document.querySelectorAll('.lopa-row').length;
+  document.getElementById('dash-risk').textContent=riskRegister.length;
+  const methods=[
+    {name:'HAZOP Analysis',done:hazopRows.length>0},
+    {name:'Fault Tree Analysis',done:ftIntermediates.length>0||ftDirectBasics.length>0},
+    {name:'Bowtie Diagram',done:true},
+    {name:'LOPA Assessment',done:document.querySelectorAll('.lopa-row').length>0},
+    {name:'Event Tree Analysis',done:etBarrierCount>0},
+    {name:'Risk Register',done:riskRegister.length>0},
+  ];
+  document.getElementById('dash-checklist').innerHTML=methods.map(m=>`
+    <div class="check-item">
+      <div class="check-icon ${m.done?'ci-pass':'ci-warn'}">${m.done?'✓':'○'}</div>
+      <div style="font-size:13px;">${m.name} <span style="font-size:11px;color:var(--text3)">${m.done?'— In progress / complete':'— Not started'}</span></div>
+    </div>`).join('');
+  const high=riskRegister.filter(r=>r.v>12).length;
+  const med=riskRegister.filter(r=>r.v>6&&r.v<=12).length;
+  const low=riskRegister.filter(r=>r.v>3&&r.v<=6).length;
+  const vlow=riskRegister.filter(r=>r.v<=3).length;
+  const canvas=document.getElementById('dash-chart');
+  const noR=document.getElementById('dash-no-risks');
+  if(!riskRegister.length){canvas.style.display='none';noR.style.display='block';return;}
+  canvas.style.display='block';noR.style.display='none';
+  const W=canvas.offsetWidth||380,H=180;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#f0f2f5';ctx.fillRect(0,0,W,H);
+  const bars=[{label:'High',val:high,color:'#dc2626'},{label:'Medium',val:med,color:'#d4570a'},{label:'Low',val:low,color:'#ca8a04'},{label:'Very Low',val:vlow,color:'#16a34a'}];
+  const maxV=Math.max(...bars.map(b=>b.val),1);
+  const bW2=(W-80)/(bars.length*2);
+  bars.forEach((b,i)=>{
+    const x=40+i*(bW2*2+10),bH2=Math.max(4,(b.val/maxV)*(H-60));
+    ctx.fillStyle=b.color;ctx.globalAlpha=0.75;ctx.fillRect(x,H-40-bH2,bW2*2,bH2);
+    ctx.globalAlpha=1;ctx.fillStyle='#4b5563';ctx.font='11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(b.label,x+bW2,H-20);
+    ctx.fillStyle=b.color;ctx.font='bold 14px sans-serif';ctx.fillText(b.val,x+bW2,H-44-bH2);
+  });
+}
+
+// =========================================================
+// INIT
+// =========================================================
+initHazop();
+buildRiskMatrix();
+calcProb();
+setTimeout(()=>{renderBowtie();},120);
+
+// Seed example fault tree
+function initFTA(){
+  ftIntermediates = [
+    {
+      id:'ie_1', name:'Mechanical Failure', gate:'OR',
+      children:[
+        {name:'Seal failure',     prob:0.05},
+        {name:'Pipe corrosion',   prob:0.03},
+        {name:'Flange leak',      prob:0.02},
+      ]
+    },
+    {
+      id:'ie_2', name:'Control System Failure', gate:'AND',
+      children:[
+        {name:'PCV fails open',   prob:0.10},
+        {name:'BPCS loop fault',  prob:0.08},
+      ]
+    },
+  ];
+  ftDirectBasics = [
+    {name:'Operator error', prob:0.02},
+  ];
+  ftIECount = 2;
+  renderFTTree();
+  renderFTDiagram();
+}
+initFTA();
+</script>
+</body>
+</html>
